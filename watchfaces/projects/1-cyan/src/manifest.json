@@ -1,0 +1,97 @@
+{
+  "package": "com.vivo.wf.watch990041",
+  "name": "直排冰藍",
+  "versionName": "1.0.0.14",
+  "versionCode": 10014,
+  "minPlatformVersion": 1000,
+  "appCategory": [
+    "other"
+  ],
+  "deviceTypeList": [
+    "watch-round"
+  ],
+  "config": {
+    "designWidth": 466,
+    "debug": true
+  },
+  "features": [
+    {
+      "name": "system.watchface"
+    },
+    {
+      "name": "system.timer"
+    },
+    {
+      "name": "system.event"
+    },
+    {
+      "name": "system.screen"
+    },
+    {
+      "name": "system.battery"
+    },
+    {
+      "name": "system.storage"
+    },
+    {
+      "name": "blueos.health.health"
+    },
+    {
+      "name": "blueos.hardware.sensor.sensor"
+    }
+  ],
+  "permissions": [
+    {
+      "name": "watch.permission.READ_HEALTH_DATA"
+    }
+  ],
+  "router": {
+    "watchfaces": {
+      "watch990041": {
+        "id": 990041,
+        "name": "直排冰藍",
+        "component": "index",
+        "features": [
+          {
+            "name": "system.watchface"
+          },
+          {
+            "name": "system.timer"
+          },
+          {
+            "name": "system.event"
+          },
+          {
+            "name": "system.screen"
+          },
+          {
+            "name": "system.battery"
+          },
+          {
+            "name": "system.storage"
+          },
+          {
+            "name": "service.health"
+          },
+          {
+            "name": "system.sensor"
+          }
+        ],
+        "permissions": [
+          {
+            "name": "watch.permission.READ_HEALTH_DATA"
+          }
+        ],
+        "params": {
+          "previewImage": [
+            "/assets/preview.png"
+          ],
+          "hpw": 1
+        }
+      }
+    }
+  },
+  "distrubuteRules": {
+    "minAPILevel": 1
+  }
+}

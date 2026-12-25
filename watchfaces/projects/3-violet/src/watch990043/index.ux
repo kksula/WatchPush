@@ -1,0 +1,354 @@
+<template>
+  <stack class="wrap">
+    <stack class="face" show="{{screenStatus === 'on'}}">
+      <image class="ring" src="/assets/ring.png"></image>
+      <image class="ic-bat" src="/assets/bat.png"></image>
+      <text class="battery-text">{{batteryText}}</text>
+      <text class="date-text">{{dateText}}</text>
+      <image class="d1" src="/assets/a{{h1}}.png"></image>
+      <image class="d2" src="/assets/a{{h2}}.png"></image>
+      <image class="d3" src="/assets/w{{m1}}.png"></image>
+      <image class="d4" src="/assets/w{{m2}}.png"></image>
+      <image class="weekpill" src="/assets/pill.png"></image>
+      <text class="week-text">{{weekText}}</text>
+      <text class="lunar">{{lunar}}</text>
+      <image class="ic-weather" src="/assets/w-{{weatherIcon}}.png"></image>
+      <text class="temp">{{temp}}</text>
+      <text class="range">{{range}}</text>
+      <image class="ic-step" src="/assets/step.png"></image>
+      <text class="steps">{{steps}}</text>
+      <image class="ic-alt" src="/assets/alt.png"></image>
+      <text class="altitude">{{altitude}}</text>
+      <image class="ic-rise" src="/assets/rise.png"></image>
+      <text class="sunrise-text">{{sunriseText}}</text>
+      <image class="ic-set" src="/assets/set.png"></image>
+      <text class="sunset-text">{{sunsetText}}</text>
+      <image class="dot" style="transform: rotate({{secDeg}}deg)" src="/assets/dot.png"></image>
+    </stack>
+
+    <stack class="face" show="{{screenStatus === 'aod'}}">
+      <image class="d1" src="/assets/o{{h1}}.png"></image>
+      <image class="d2" src="/assets/o{{h2}}.png"></image>
+      <image class="d3" src="/assets/o{{m1}}.png"></image>
+      <image class="d4" src="/assets/o{{m2}}.png"></image>
+      <text class="aod-date">{{dateText}}</text>
+    </stack>
+  </stack>
+</template>
+
+<style>
+  .wrap { width: 466px; height: 466px; background-color: #000000; }
+  .face { width: 466px; height: 466px; }
+  .ring { position: absolute; left: 0px; top: 0px; width: 466px; height: 466px;  }
+  .ic-bat { position: absolute; left: 190px; top: 350px; width: 28px; height: 28px;  }
+  .battery-text { position: absolute; left: 222px; top: 346px; width: 76px; height: 36px; line-height: 36px; font-size: 28px; font-weight: 600; color: #ffffff; text-align: left; }
+  .date-text { position: absolute; left: 143px; top: 64px; width: 180px; height: 46px; line-height: 46px; font-size: 40px; font-weight: 700; color: #ffffff; text-align: center; }
+  .d1 { position: absolute; left: 159px; top: 120px; width: 72px; height: 100px;  }
+  .d2 { position: absolute; left: 237px; top: 120px; width: 72px; height: 100px;  }
+  .d3 { position: absolute; left: 159px; top: 232px; width: 72px; height: 100px;  }
+  .d4 { position: absolute; left: 237px; top: 232px; width: 72px; height: 100px;  }
+  .weekpill { position: absolute; left: 326px; top: 134px; width: 92px; height: 36px;  }
+  .week-text { position: absolute; left: 326px; top: 134px; width: 92px; height: 36px; line-height: 36px; font-size: 22px; font-weight: 700; color: #000000; text-align: center; }
+  .lunar { position: absolute; left: 314px; top: 178px; width: 116px; height: 32px; line-height: 32px; font-size: 22px; font-weight: 600; color: #ffffff; text-align: center; }
+  .ic-weather { position: absolute; left: 42px; top: 132px; width: 42px; height: 42px;  }
+  .temp { position: absolute; left: 90px; top: 132px; width: 60px; height: 42px; line-height: 42px; font-size: 34px; font-weight: 700; color: #ffffff; text-align: left; }
+  .range { position: absolute; left: 48px; top: 176px; width: 100px; height: 30px; line-height: 30px; font-size: 22px; font-weight: 600; color: #9aa0a8; text-align: center; }
+  .ic-step { position: absolute; left: 322px; top: 250px; width: 28px; height: 28px;  }
+  .steps { position: absolute; left: 354px; top: 248px; width: 80px; height: 32px; line-height: 32px; font-size: 26px; font-weight: 600; color: #ffffff; text-align: left; }
+  .ic-alt { position: absolute; left: 322px; top: 288px; width: 28px; height: 28px;  }
+  .altitude { position: absolute; left: 354px; top: 286px; width: 85px; height: 32px; line-height: 32px; font-size: 22px; font-weight: 600; color: #ffffff; text-align: left; }
+  .ic-rise { position: absolute; left: 46px; top: 250px; width: 28px; height: 28px;  }
+  .sunrise-text { position: absolute; left: 80px; top: 248px; width: 78px; height: 32px; line-height: 32px; font-size: 22px; font-weight: 500; color: #ffffff; text-align: left; }
+  .ic-set { position: absolute; left: 46px; top: 288px; width: 28px; height: 28px;  }
+  .sunset-text { position: absolute; left: 80px; top: 286px; width: 78px; height: 32px; line-height: 32px; font-size: 22px; font-weight: 500; color: #ffffff; text-align: left; }
+  .dot { position: absolute; left: 0px; top: 0px; width: 466px; height: 466px; }
+  .aod-date { position: absolute; left: 153px; top: 62px; width: 160px; height: 40px; line-height: 40px; font-size: 30px; color: #808080; text-align: center; }
+</style>
+
+<script>
+import event from '@system.event'
+import battery from '@system.battery'
+import storage from '@system.storage'
+import health from '@blueos.health.health'
+import sensor from '@blueos.hardware.sensor.sensor'
+import { lunarText, syncedSunTimes } from './almanac.js'
+
+const p2 = (n) => (n < 10 ? '0' + n : '' + n)
+const num = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v)) ? null : Number(v))
+
+function readGlobal(key) {
+  try {
+    const raw = storage.getSync({ key: key, global: true })
+    return typeof raw === 'string' ? JSON.parse(raw) : raw
+  } catch (e) {
+    return null
+  }
+}
+
+export default {
+  data: {
+    screenStatus: 'on',
+    h1: 0, h2: 0, m1: 0, m2: 0, secDeg: 0,
+    dateText: '', weekText: '', lunar: '', 
+    sunriseText: '--:--', sunsetText: '--:--',
+    steps: '--', altitude: '--', batteryText: '--',
+    temp: '--', range: '', weatherIcon: 'cloud'
+  },
+
+  onInit() {
+    this._subs = []
+    this._timer = null
+    this._dayKey = ''
+    this._metricsActive = false
+    this._metricGeneration = 0
+    this._metricsTimer = null
+    this._lastHealthRequest = 0
+    this._officialAt = 0
+    this.refreshAll()
+    this.sub('usual.event.TIME_TICK', () => { this.refreshTime(); if (this.screenStatus === 'on') this.refreshHealth() })
+    this.sub('usual.event.DATE_CHANGED', () => this.refreshTime())
+    this.sub('usual.event.BATTERY_CHANGED', () => this.refreshBattery())
+    this.sub('usual.event.TODAY_DATA_CHANGE', (e) => this.applyActivity(e && e.params))
+    this.sub('event.weather.UPDATE', () => this.refreshWeather())
+    this.sub('usual.event.SCREEN_AOD', () => { this.screenStatus = 'aod'; this.stopSeconds(); this.stopMetrics(); this.refreshTime() })
+    this.sub('usual.event.SCREEN_OFF', () => { this.stopSeconds(); this.stopMetrics() })
+    this.sub('usual.event.SCREEN_ON', () => this.wake())
+    try {
+      event.publish({ eventName: 'usual.event.WEATHER_GET', options: { params: {}, permissions: ['all'] } })
+    } catch (e) {}
+    this.wake()
+  },
+  onShow() { this.wake() },
+  onHide() { this.stopSeconds(); this.stopMetrics() },
+  onDestroy() {
+    this.stopSeconds()
+    this.stopMetrics()
+    this._subs.forEach((id) => { try { event.unsubscribe({ id: id }) } catch (e) {} })
+    this._subs = []
+  },
+
+  sub(name, cb) {
+    try {
+      const id = event.subscribe({ eventName: name, callback: cb })
+      if (id !== undefined && id !== null) this._subs.push(id)
+    } catch (e) {}
+  },
+
+  wake() {
+    this.screenStatus = 'on'
+    this.startMetrics()
+    this.refreshAll()
+    this.startSeconds()
+  },
+
+  // 秒數只在螢幕亮著時更新，避免耗電
+  startSeconds() {
+    this.stopSeconds()
+    const loop = () => {
+      this.refreshTime()
+      this._timer = setTimeout(loop, 1000 - new Date().getMilliseconds())
+    }
+    loop()
+  },
+  stopSeconds() {
+    if (this._timer) clearTimeout(this._timer)
+    this._timer = null
+  },
+
+  refreshAll() {
+    this.refreshTime()
+    this.refreshBattery()
+    this.refreshHealth()
+    this.refreshWeather()
+  },
+
+  refreshTime() {
+    const t = new Date()
+    const hh = t.getHours()
+    const mm = t.getMinutes()
+    this.h1 = Math.floor(hh / 10)
+    this.h2 = hh % 10
+    this.m1 = Math.floor(mm / 10)
+    this.m2 = mm % 10
+    this.secDeg = t.getSeconds() * 6
+    this.checkBarometer()
+    const y = t.getFullYear()
+    const m = t.getMonth() + 1
+    const d = t.getDate()
+    const key = y + '-' + m + '-' + d
+    if (key === this._dayKey) return
+    if (this._dayKey) { this.steps = '--'; this._officialAt = 0; this._lastHealthRequest = 0 }
+    this._dayKey = key
+    this.dateText = p2(m) + '/' + p2(d)
+    this.weekText = '星期' + '日一二三四五六'.charAt(t.getDay())
+    this.lunar = lunarText(y, m, d)
+    this.refreshSun(readGlobal('weather.WEATHER_INFO_G'), t)
+  },
+
+  refreshBattery() {
+    try {
+      const s = battery.getStatusSync()
+      if (s && num(s.level) !== null) this.batteryText = Math.round(s.level * 100) + '%'
+    } catch (e) {}
+  },
+
+
+  applyActivity(raw) {
+    // The official daily statistic is authoritative while fresh. The existing
+    // global activity cache is only a fallback, never allowed to overwrite a
+    // freshly returned daily total with a stale snapshot.
+    if (Date.now() - this._officialAt < 45000) return
+    let o = raw
+    if (typeof o === 'string') {
+      try { o = JSON.parse(o) } catch (e) { return }
+    }
+    if (!o) return
+    const s = num(o.step_value)
+    const prior = num(this.steps)
+    if (s !== null && s >= 0 && (prior === null || s >= prior)) this.steps = '' + Math.round(s)
+  },
+
+  acceptSteps(r, generation) {
+    if (!this._metricsActive || generation !== this._metricGeneration) return
+    const v = r ? num(r.value) : null
+    if (v === null || v < 0) return
+    // Ignore a callback for an older day when the API supplies an end time.
+    const end = r ? num(r.endTime) : null
+    if (end !== null && end > 0 && new Date(end).toDateString() !== new Date().toDateString()) return
+    this.steps = '' + Math.round(v)
+    this._officialAt = Date.now()
+  },
+
+  refreshHealth() {
+    this.applyActivity(readGlobal('todayActivity.CURRENT_DATA'))
+    if (!this._metricsActive || Date.now() - this._lastHealthRequest < 8000) return
+    this._lastHealthRequest = Date.now()
+    const generation = this._metricGeneration
+    try {
+      health.getTodayStatistic({
+        dataType: health.DATA_TYPES.STEP_COUNT,
+        statisticType: health.STATISTIC_TYPES.SUM,
+        success: (r) => this.acceptSteps(r, generation),
+        fail: () => {}
+      })
+    } catch (e) {}
+  },
+
+  startMetrics() {
+    if (this._metricsActive) return
+    this._metricsActive = true
+    const generation = ++this._metricGeneration
+    this._lastHealthRequest = 0
+    this._lastPressureAt = 0
+    this._pressure = null
+    this._barometerStartedAt = Date.now()
+    this._barometerReceived = false
+    this._barometerFailed = false
+    // Keep the last successful reading until the sensor reports a new value or fails.
+    try {
+      health.subscribeTodayStatistic({
+        dataType: health.DATA_TYPES.STEP_COUNT,
+        statisticType: health.STATISTIC_TYPES.SUM,
+        callback: (r) => this.acceptSteps(r, generation),
+        fail: () => {}
+      })
+    } catch (e) {}
+    this.startBarometer(generation)
+    this.refreshHealth()
+    this._metricsTimer = setInterval(() => {
+      this.refreshHealth()
+    },15000)
+  },
+
+  normalizePressure(raw) {
+    const p = num(raw)
+    if (p === null || !isFinite(p)) return null
+    // BlueOS documents Pa; accept firmware that supplies hPa or kPa.
+    if (p >= 30000 && p <= 110000) return p
+    if (p >= 300 && p <= 1100) return p * 100
+    if (p >= 30 && p <= 110) return p * 1000
+    return null
+  },
+
+  startBarometer(generation) {
+    const active = () => this._metricsActive && generation === this._metricGeneration
+    const onData = (r) => {
+      if (!active()) return
+      const raw = r && typeof r === 'object' ? r.pressure : r
+      const p = this.normalizePressure(raw)
+      if (p === null) {
+        this._barometerReceived = true
+        this.altitude = 'UNIT'
+        console.log('[WatchPush] Barometer unexpected pressure: ' + String(raw))
+        return
+      }
+      this._barometerReceived = true
+      this._barometerFailed = false
+      this._pressure = this._pressure === null ? p : this._pressure * 0.65 + p * 0.35
+      const now = Date.now()
+      if (this._lastPressureAt && now - this._lastPressureAt < 3000) return
+      this._lastPressureAt = now
+      const h = 44330 * (1 - Math.pow(this._pressure / 101325, 0.190294957))
+      if (isFinite(h)) this.altitude = '' + Math.round(h) + 'm'
+    }
+    const onFail = (data, code) => {
+      if (!active()) return
+      this._barometerFailed = true
+      this.altitude = (typeof code === 'number' && isFinite(code)) ? 'E' + code : 'ERR'
+      console.log('[WatchPush] Barometer failure code: ' + String(code))
+    }
+    try {
+      if (!sensor || typeof sensor.subscribeBarometer !== 'function') {
+        this._barometerFailed = true
+        this.altitude = 'NOAPI'
+        return
+      }
+      sensor.subscribeBarometer({callback: onData, fail: onFail})
+    } catch (e) {
+      this._barometerFailed = true
+      this.altitude = 'ERR'
+      console.log('[WatchPush] Barometer exception: ' + String(e))
+    }
+  },
+
+  checkBarometer() {
+    if (this._metricsActive && !this._barometerReceived && !this._barometerFailed &&
+        Date.now() - this._barometerStartedAt >= 2500 && ! /^-?\d+m$/.test(this.altitude)) {
+      this.altitude = 'WAIT'
+    }
+  },
+
+  stopMetrics() {
+    if (!this._metricsActive) return
+    this._metricsActive = false
+    this._metricGeneration++
+    if (this._metricsTimer) clearInterval(this._metricsTimer)
+    this._metricsTimer = null
+    try { health.unsubscribeTodayStatistic({ dataType: health.DATA_TYPES.STEP_COUNT }) } catch (e) {}
+    try { sensor.unsubscribeBarometer() } catch (e) {}
+  },
+
+  refreshSun(w, now) {
+    const sun = syncedSunTimes(w, now)
+    this.sunriseText = sun[0]
+    this.sunsetText = sun[1]
+  },
+
+  refreshWeather() {
+    const w = readGlobal('weather.WEATHER_INFO_G')
+    this.refreshSun(w, new Date())
+    if (!w) return
+    const t = num(w.CURRENT_TEMPERATURE)
+    if (t !== null) this.temp = Math.round(t) + '°'
+    const lo = num(w.LOWEST_TEMPERATURE)
+    const hiRaw = num(w.HIGHEST_TEMPERATURE)
+    const hi = hiRaw !== null ? hiRaw : num(w.MAXIMUM_TEMPERATURE)
+    if (lo !== null && hi !== null) this.range = Math.round(lo) + '-' + Math.round(hi) + '°'
+    const txt = '' + (w.WEATHER_TEXT || '')
+    if (/雷/.test(txt)) this.weatherIcon = 'thunder'
+    else if (/雨|雪/.test(txt)) this.weatherIcon = 'rain'
+    else if (/晴/.test(txt)) this.weatherIcon = Number(w.DAY_OR_NIGHT) === 0 ? 'moon' : 'sun'
+    else this.weatherIcon = 'cloud'
+  }
+}
+</script>

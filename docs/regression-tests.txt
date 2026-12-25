@@ -1,0 +1,41 @@
+1-cyan PASS: original and reconstructed RPK are byte-for-byte identical, 258699 bytes
+2-lime PASS: original and reconstructed RPK are byte-for-byte identical, 258440 bytes
+3-violet PASS: original and reconstructed RPK are byte-for-byte identical, 258668 bytes
+4-pink PASS: original and reconstructed RPK are byte-for-byte identical, 258109 bytes
+changed-compressed-data PASS: 重建 RPK SHA-256 不符；已停止
+invalid-outer-signature-size PASS: 缺少完整外層 RPK 簽章區塊
+altered-outer-signature PASS: 重建 RPK SHA-256 不符；已停止
+changed-directory-offset PASS: 中央目錄與原始封裝區塊不符
+changed-package-digest PASS: 重建 RPK SHA-256 不符；已停止
+missing-outer-signature PASS: 缺少完整外層 RPK 簽章區塊
+missing-record PASS: 封裝區塊不連續
+path-traversal PASS: 不支援的設計檔內容：../escape
+legacy-wfp1 PASS: 這是舊版 WFP1，缺少外層簽章；請下載 WFP2 設計檔。
+success PASS (258699 bytes, 291 frames)
+success PASS (258440 bytes, 291 frames)
+success PASS (258668 bytes, 291 frames)
+success PASS (258109 bytes, 290 frames)
+resume PASS (258699 bytes, 290 frames)
+resume-zero PASS (258699 bytes, 290 frames)
+setup-denied PASS (258699 bytes, 1 frames)
+bad-crc PASS (258699 bytes, 289 frames)
+bad-offset PASS (258699 bytes, 2 frames)
+end-denied PASS (258699 bytes, 290 frames)
+no-install-ack PASS (258699 bytes, 291 frames)
+install-denied PASS (258699 bytes, 291 frames)
+auth PASS (258699 bytes, 1 frames)
+batch normal PASS (258699 bytes, 16 packets/window, 288 data packets, 18 ACK requests)
+batch normal PASS (258440 bytes, 16 packets/window, 288 data packets, 18 ACK requests)
+batch normal PASS (258668 bytes, 16 packets/window, 288 data packets, 18 ACK requests)
+batch normal PASS (258109 bytes, 16 packets/window, 287 data packets, 18 ACK requests)
+batch normal PASS (258699 bytes, 16 packets/window, 288 data packets, 18 ACK requests)
+batch normal PASS (258699 bytes, 4 packets/window, 288 data packets, 72 ACK requests)
+batch normal PASS (258699 bytes, 1 packets/window, 288 data packets, 288 ACK requests)
+batch resume PASS (258699 bytes, 16 packets/window, 286 data packets, 18 ACK requests)
+batch early-ack PASS (258699 bytes, 16 packets/window, 288 data packets, 18 ACK requests)
+batch bad-crc PASS (258699 bytes, 16 packets/window, 288 data packets, 18 ACK requests)
+batch bad-offset PASS (258699 bytes, 16 packets/window, 16 data packets, 1 ACK requests)
+batch denied PASS (258699 bytes, 16 packets/window, 16 data packets, 1 ACK requests)
+batch no-ack PASS (258699 bytes, 16 packets/window, 16 data packets, 1 ACK requests)
+batch auth PASS (258699 bytes, 16 packets/window, 16 data packets, 1 ACK requests)
+All 40 JVM regression cases passed; 4 WFP2 examples reconstructed byte-for-byte.

@@ -1,0 +1,19 @@
+# 開發技術紀錄
+
+## 架構
+- App：app/src/main/java/tw/watchpush/local/MainActivity.java（介面、選擇已配對裝置、匯入、安裝狀態）
+- InstallLink.java（正常 Bluetooth Classic RFCOMM/SPP、安全 socket 與收發生命週期）
+- NativeRpkInstallSession.java（正式檔案傳輸、窗口 ACK、完整驗證、安裝回覆）
+- DesignPackager.java（WFP2 原始封裝重建與完整性檢查）
+- RpkInspector.java、WatchPushProtocolCore.java（本地檢查及共用協定）
+- RpkInstallSession.java 的 readFrame / Listener 仍被現行路徑使用；LocalLanEndpoint、NetworkStateNotice 是未採用的舊下載路徑程式，不是正式流程。
+- watchfaces/projects（四款使用者原始錶盤專案）
+- tools/make_project.py（完整已簽章 RPK 轉 WFP2）
+- tests（40 項 JVM 模擬）與 watchfaces/test-metrics.js（四款資料邏輯）
+
+## 排查與已知限制
+SPP 連線後仍需檔案傳輸、CRC／位移檢查、安裝成功回覆。早期下載方式在實機 0% 停滯，改走原生檔案通道後成功。中間 ACK 應依位移確認，最終回覆用 CRC32 高 16 位核對，不能將中間 CRC 當作完整檔案 CRC32。異常、拒絕、額外驗證要求應停止；不要跳過驗證或取消既有配對。正式路徑最多 16 封包一批，也可逐包確認。
+
+舊 WFP1 重新解壓再壓縮破壞原始可驗證封裝；WFP2 保存原始 local records、外層 RPK signature block、central directory、EOCD 和 SHA-256，保留內層 CERT。它不生成新簽章，也不是完整的原廠信任鏈驗證器。未知手錶、套件大小限制、ZIP64 或其他 RPK 類型都沒有全面測試。安裝拒絕 code 1 的唯一原因未得到證實；不要自動刪除使用者錶盤。
+
+海拔使用 BlueOS sensor.subscribeBarometer，可接受標準 Pa 與兼容 hPa/kPa，再由標準海平面氣壓 101325 Pa 估算。原廠校正方法未知，數值有偏差是可能的。日出日落改讀手機同步的天氣快取（weather.WEATHER_INFO_G），僅顯示當地當日的有效 Unix 時間戳；原廠 widget 日誌證實存在日出日落時間戳，但自製錶盤實際快取欄位尚待實機驗證。步數優先使用官方日統計，快取僅備援。AOD／熄屏停止感測器訂閱。

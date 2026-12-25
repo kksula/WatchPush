@@ -1,0 +1,4 @@
+1-cyan PASS: authoritative steps, Pa/hPa/kPa→metres, WAIT/UNIT/E1000, suspend and resume
+2-lime PASS: authoritative steps, Pa/hPa/kPa→metres, WAIT/UNIT/E1000, suspend and resume
+3-violet PASS: authoritative steps, Pa/hPa/kPa→metres, WAIT/UNIT/E1000, suspend and resume
+4-pink PASS: authoritative steps, Pa/hPa/kPa→metres, WAIT/UNIT/E1000, suspend and resume
