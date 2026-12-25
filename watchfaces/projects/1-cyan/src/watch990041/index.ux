@@ -17,13 +17,25 @@
       <text class="range">{{range}}</text>
       <image class="ic-step" src="/assets/step.png"></image>
       <text class="steps">{{steps}}</text>
-      <image class="ic-alt" src="/assets/alt.png"></image>
-      <text class="altitude">{{altitude}}</text>
       <image class="ic-rise" src="/assets/rise.png"></image>
       <text class="sunrise-text">{{sunriseText}}</text>
       <image class="ic-set" src="/assets/set.png"></image>
       <text class="sunset-text">{{sunsetText}}</text>
       <image class="dot" style="transform: rotate({{secDeg}}deg)" src="/assets/dot.png"></image>
+      <image class="ic-alt" src="/assets/alt.png" onclick="openCalibration"></image>
+      <text class="altitude" onclick="openCalibration">{{altitude}}</text>
+      <stack class="cal-panel" show="{{calOpen}}">
+        <text class="cal-title">海拔校正</text>
+        <text class="cal-value">{{calHeight}} m</text>
+        <text class="cal-minus10" onclick="adjustCalibration(-10)">−10</text>
+        <text class="cal-minus1" onclick="adjustCalibration(-1)">−1</text>
+        <text class="cal-plus1" onclick="adjustCalibration(1)">+1</text>
+        <text class="cal-plus10" onclick="adjustCalibration(10)">+10</text>
+        <text class="cal-hint">{{calHint}}</text>
+        <text class="cal-cancel" onclick="closeCalibration">取消</text>
+        <text class="cal-save" onclick="saveCalibration">套用</text>
+        <text class="cal-reset" onclick="resetCalibration">清除手動校正</text>
+      </stack>
     </stack>
 
     <stack class="face" show="{{screenStatus === 'aod'}}">
@@ -62,6 +74,17 @@
   .ic-set { position: absolute; left: 46px; top: 288px; width: 28px; height: 28px;  }
   .sunset-text { position: absolute; left: 80px; top: 286px; width: 78px; height: 32px; line-height: 32px; font-size: 22px; font-weight: 500; color: #ffffff; text-align: left; }
   .dot { position: absolute; left: 0px; top: 0px; width: 466px; height: 466px; }
+  .cal-panel { position: absolute; left: 0px; top: 0px; width: 466px; height: 466px; background-color: #101820; }
+  .cal-title { position: absolute; left: 83px; top: 55px; width: 300px; height: 44px; font-size: 32px; color: #ffffff; text-align: center; }
+  .cal-value { position: absolute; left: 53px; top: 105px; width: 360px; height: 65px; font-size: 48px; font-weight: 700; color: #ffffff; text-align: center; }
+  .cal-minus10 { position: absolute; left: 58px; top: 183px; width: 83px; height: 57px; background-color: #263640; border-radius: 14px; font-size: 28px; color: #ffffff; text-align: center; }
+  .cal-minus1 { position: absolute; left: 147px; top: 183px; width: 83px; height: 57px; background-color: #263640; border-radius: 14px; font-size: 28px; color: #ffffff; text-align: center; }
+  .cal-plus1 { position: absolute; left: 236px; top: 183px; width: 83px; height: 57px; background-color: #263640; border-radius: 14px; font-size: 28px; color: #ffffff; text-align: center; }
+  .cal-plus10 { position: absolute; left: 325px; top: 183px; width: 83px; height: 57px; background-color: #263640; border-radius: 14px; font-size: 28px; color: #ffffff; text-align: center; }
+  .cal-hint { position: absolute; left: 40px; top: 250px; width: 386px; height: 54px; font-size: 22px; color: #bac7cf; text-align: center; }
+  .cal-cancel { position: absolute; left: 87px; top: 309px; width: 137px; height: 56px; background-color: #263640; border-radius: 18px; font-size: 28px; color: #ffffff; text-align: center; }
+  .cal-save { position: absolute; left: 242px; top: 309px; width: 137px; height: 56px; background-color: #007a75; border-radius: 18px; font-size: 28px; color: #ffffff; text-align: center; }
+  .cal-reset { position: absolute; left: 103px; top: 375px; width: 260px; height: 36px; font-size: 22px; color: #bac7cf; text-align: center; }
   .aod-date { position: absolute; left: 153px; top: 62px; width: 160px; height: 40px; line-height: 40px; font-size: 30px; color: #808080; text-align: center; }
 </style>
 
@@ -73,6 +96,8 @@ import health from '@blueos.health.health'
 import sensor from '@blueos.hardware.sensor.sensor'
 import { lunarText, syncedSunTimes } from './almanac.js'
 
+const REF_TTL = 24 * 60 * 60 * 1000
+const REF_KEY = 'watchpush.altitude.reference.v1'
 const p2 = (n) => (n < 10 ? '0' + n : '' + n)
 const num = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v)) ? null : Number(v))
 
@@ -92,7 +117,8 @@ export default {
     dateText: '', weekText: '', lunar: '', 
     sunriseText: '--:--', sunsetText: '--:--',
     steps: '--', altitude: '--', batteryText: '--',
-    temp: '--', range: '', weatherIcon: 'cloud'
+    temp: '--', range: '', weatherIcon: 'cloud',
+    calOpen: false, calHeight: 0, calHint: '對照原廠海拔計調整'
   },
 
   onInit() {
@@ -106,15 +132,26 @@ export default {
     this._officialAt = 0
     this._seaLevelPressure = null
     this._seaLevelSource = ''
+    this._eventRef = null
+    this._manualRef = null
+    this._cacheRef = null
+    this._lastSensorAt = 0
+    this.restoreReferences()
     this._pressure = null
     this.refreshAll()
     this.sub('usual.event.TIME_TICK', () => { this.refreshTime(); if (this.screenStatus === 'on') this.refreshHealth() })
     this.sub('usual.event.DATE_CHANGED', () => this.refreshTime())
     this.sub('usual.event.BATTERY_CHANGED', () => this.refreshBattery())
     this.sub('usual.event.TODAY_DATA_CHANGE', (e) => this.applyActivity(e && e.params))
-    this.sub('event.weather.UPDATE', () => this.refreshWeather())
-    this.sub('usual.event.SCREEN_AOD', () => { this.screenStatus = 'aod'; this.stopSeconds(); this.stopMetrics(); this.refreshTime() })
-    this.sub('usual.event.SCREEN_OFF', () => { this.stopSeconds(); this.stopMetrics() })
+    this.sub('event.weather.UPDATE', (e) => {
+      this.acceptWeatherReference(e, false)
+      this.refreshWeather()
+    })
+    // Observed source: the native weather app publishes the sea-level
+    // reference to the native altimeter. Listen only; do not impersonate it.
+    this.sub('event.altbar.GETP0', (e) => this.acceptWeatherReference(e, true))
+    this.sub('usual.event.SCREEN_AOD', () => { this.screenStatus = 'aod'; this.closeCalibration(); this.stopSeconds(); this.stopMetrics(); this.refreshTime() })
+    this.sub('usual.event.SCREEN_OFF', () => { this.closeCalibration(); this.stopSeconds(); this.stopMetrics() })
     this.sub('usual.event.SCREEN_ON', () => this.wake())
     try {
       event.publish({ eventName: 'usual.event.WEATHER_GET', options: { params: {}, permissions: ['all'] } })
@@ -122,8 +159,9 @@ export default {
     this.wake()
   },
   onShow() { this.wake() },
-  onHide() { this.stopSeconds(); this.stopMetrics() },
+  onHide() { this.closeCalibration(); this.stopSeconds(); this.stopMetrics() },
   onDestroy() {
+    this.closeCalibration()
     this.stopSeconds()
     this.stopMetrics()
     this._subs.forEach((id) => { try { event.unsubscribe({ id: id }) } catch (e) {} })
@@ -243,6 +281,7 @@ export default {
     const generation = ++this._metricGeneration
     this._lastHealthRequest = 0
     this._lastPressureAt = 0
+    this._lastSensorAt = 0
     this._pressure = null
     this._barometerStartedAt = Date.now()
     this._barometerReceived = false
@@ -304,33 +343,125 @@ export default {
     return null
   },
 
-  refreshSeaLevelPressure(w) {
-    const ref = this.readSeaLevelPressure(w)
+  validRef(ref) {
+    const now = Date.now()
+    return !!(ref && this.normalizeSeaLevelPressure(ref.pressure) === ref.pressure &&
+      typeof ref.at === 'number' && ref.at <= now && now - ref.at < REF_TTL)
+  },
+
+  restoreReferences() {
+    try {
+      const raw = storage.getSync({key: REF_KEY})
+      const saved = typeof raw === 'string' ? JSON.parse(raw) : raw
+      if (saved && this.validRef(saved.event)) this._eventRef = saved.event
+      if (saved && this.validRef(saved.manual)) this._manualRef = saved.manual
+    } catch (e) {}
+  },
+
+  persistReferences() {
+    // Private app storage only; never modify weather or system data.
+    try {
+      storage.set({key: REF_KEY, value: JSON.stringify({event: this._eventRef, manual: this._manualRef}),
+        fail: () => console.log('[WatchPush] Local calibration storage unavailable')})
+    } catch (e) {}
+  },
+
+  acceptWeatherReference(e, altbarEvent) {
+    if (!e || (e.package && e.package !== 'com.vivo.weather')) return
+    let p = null
+    let v = e.params
+    // The actual event payload is firmware-specific. Accept explicit P0
+    // names; permit a scalar/pressure only on the dedicated altimeter event.
+    for (let depth = 0; depth < 3 && p === null && v !== null && v !== undefined; depth++) {
+      if (typeof v === 'string') {
+        try { v = JSON.parse(v) } catch (err) {}
+      }
+      if (typeof v !== 'object' || v === null) {
+        if (altbarEvent) p = this.normalizeSeaLevelPressure(v)
+        break
+      }
+      const keys = ['P0','p0','seaPressure','SEA_PRESSURE','seaLevelPressure','SEA_LEVEL_PRESSURE','SEA_LEVEL_PRESSURE_PA','SEA_LEVEL_PRESSURE_HPA']
+      if (altbarEvent) keys.push('pressure','PRESSURE')
+      for (let i = 0; i < keys.length && p === null; i++) p = this.normalizeSeaLevelPressure(v[keys[i]])
+      v = v.params !== undefined ? v.params : v.data
+    }
+    if (p === null) return
+    this._eventRef = {pressure: p, at: Date.now(), source: altbarEvent ? 'event.altbar.GETP0' : 'event.weather.UPDATE'}
+    this.persistReferences()
+    this.selectReference()
+  },
+
+  selectReference() {
+    const automatic = this.validRef(this._eventRef) ? this._eventRef : null
+    const manual = this.validRef(this._manualRef) ? this._manualRef : null
+    let ref = automatic
+    if (manual && (!automatic || manual.at >= automatic.at)) ref = manual
+    if (!ref) ref = this._cacheRef
     const next = ref ? ref.pressure : null
     const source = ref ? ref.source : ''
-    if (!ref && w && typeof w === 'object') {
-      const keys = Object.keys(w).filter((k) => /pressure|baro|p0/i.test(k)).sort().join(',')
-      if (this._reportedPressureKeys !== keys) {
-        this._reportedPressureKeys = keys
-        console.log('[WatchPush] Weather pressure field names: ' + (keys || 'none'))
-      }
-    }
     if (this._seaLevelPressure === next && this._seaLevelSource === source) return
     this._seaLevelPressure = next
     this._seaLevelSource = source
-    // Report the field name only; no geographic data or raw weather payload.
     console.log('[WatchPush] Sea-level reference: ' + (source || 'unavailable'))
     if (this._metricsActive && this._pressure !== null && this._barometerReceived && !this._barometerFailed) {
       this.updateAltitude()
     }
   },
 
+  refreshSeaLevelPressure(w) {
+    this._cacheRef = this.readSeaLevelPressure(w)
+    this.selectReference()
+  },
+
   updateAltitude() {
     if (this._pressure === null) return
     const reference = this._seaLevelPressure === null ? 101325 : this._seaLevelPressure
     const h = 44330 * (1 - Math.pow(this._pressure / reference, 0.190294957))
-    // An asterisk is a standard-pressure estimate, not weather-corrected altitude.
-    if (isFinite(h)) this.altitude = '' + Math.round(h) + 'm' + (this._seaLevelPressure === null ? '*' : '')
+    const marker = this._seaLevelPressure === null ? '*' : this._seaLevelSource === 'manual' ? 'C' : ''
+    if (isFinite(h)) {
+      this._height = Math.round(h)
+      this.altitude = '' + this._height + 'm' + marker
+    }
+  },
+
+  hasLivePressure() {
+    return this._metricsActive && this._barometerReceived && !this._barometerFailed &&
+      this._pressure !== null && Date.now() - this._lastSensorAt < 10000
+  },
+
+  openCalibration() {
+    if (this.screenStatus !== 'on') return
+    this.calHeight = typeof this._height === 'number' ? this._height : 0
+    this.calHint = this.hasLivePressure() ? '對照原廠海拔計調整' : '等待氣壓感測資料'
+    this.calOpen = true
+  },
+
+  closeCalibration() { this.calOpen = false },
+
+  adjustCalibration(delta) {
+    if (this.calOpen) this.calHeight = Math.min(9000, Math.max(-500, this.calHeight + delta))
+  },
+
+  saveCalibration() {
+    if (!this.calOpen) return
+    if (!this.hasLivePressure()) {
+      this.calHint = '尚無新鮮氣壓，稍候再試'
+      return
+    }
+    // Solve the same barometric formula for sea-level reference pressure.
+    const p0 = this.normalizeSeaLevelPressure(this._pressure / Math.pow(1 - this.calHeight / 44330, 1 / 0.190294957))
+    if (p0 === null) { this.calHint = '校正值超出合理範圍'; return }
+    this._manualRef = {pressure: p0, at: Date.now(), source: 'manual'}
+    this.persistReferences()
+    this.selectReference()
+    this.closeCalibration()
+  },
+
+  resetCalibration() {
+    this._manualRef = null
+    this.persistReferences()
+    this.selectReference()
+    this.closeCalibration()
   },
 
   startBarometer(generation) {
@@ -350,6 +481,7 @@ export default {
       this._barometerFailed = false
       this._pressure = this._pressure === null ? p : this._pressure * 0.65 + p * 0.35
       const now = Date.now()
+      this._lastSensorAt = now
       if (this._lastPressureAt && now - this._lastPressureAt < 3000) return
       this._lastPressureAt = now
       this.updateAltitude()
@@ -376,7 +508,7 @@ export default {
 
   checkBarometer() {
     if (this._metricsActive && !this._barometerReceived && !this._barometerFailed &&
-        Date.now() - this._barometerStartedAt >= 2500 && ! /^-?\d+m\*?$/.test(this.altitude)) {
+        Date.now() - this._barometerStartedAt >= 2500 && ! /^-?\d+m[ *C]?$/.test(this.altitude)) {
       this.altitude = 'WAIT'
     }
   },

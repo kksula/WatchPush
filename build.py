@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build WatchPush 1.7 with an already installed SDK. No downloads or device writes."""
+"""Build WatchPush 1.8 with an already installed SDK. No downloads or device writes."""
 import argparse
 import os
 from pathlib import Path
@@ -72,7 +72,7 @@ def build(args):
                 z.write(p, p.name)
         run(zipalign, "-f", "4", w/"resource.apk", w/"aligned.apk")
         if args.keystore:
-            output = dest / "WatchPush-v1.7-rebuilt.apk"
+            output = dest / "WatchPush-v1.8-rebuilt.apk"
             cmd = [java, "-jar", signer, "sign", "--ks", Path(args.keystore).resolve(), "--ks-key-alias",
                    args.alias, "--ks-pass", "env:WATCHPUSH_KS_PASS"]
             if os.environ.get("WATCHPUSH_KEY_PASS"):
@@ -82,7 +82,7 @@ def build(args):
             run(zipalign, "-c", "4", w/"signed.apk")
             shutil.copy2(w/"signed.apk", output)
         else:
-            output = dest / "WatchPush-v1.7-unsigned.apk"
+            output = dest / "WatchPush-v1.8-unsigned.apk"
             run(zipalign, "-c", "4", w/"aligned.apk")
             shutil.copy2(w/"aligned.apk", output)
             print("Unsigned APK: cannot be installed until signed with an appropriate key.")

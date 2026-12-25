@@ -6,12 +6,13 @@ for(const name of ['1-cyan','2-lime','3-violet','4-pink']){
  const today=new Date(), at=(h,m,day=0)=>new Date(today.getFullYear(),today.getMonth(),today.getDate()+day,h,m).getTime();
  let weather={SUNRISE_TIME: at(6,3)/1000,SUNSET_TIME: String(at(17,16))};
  let separateP0=null;
+ let savedRef=null;
  let subscriptions={},hcb,bcb,fail,healthStops=0,baroStops=0,intervals=new Set(),reads=0;
  const sandbox={result:null, Date, Math, isFinite, isNaN, JSON,
  event:{subscribe(o){subscriptions[o.eventName]=o.callback;return o.eventName},publish(){},unsubscribe(){}},
  health:{DATA_TYPES:{STEP_COUNT:1},STATISTIC_TYPES:{SUM:1}, getTodayStatistic(o){reads++;o.success({value:1234})},subscribeTodayStatistic(o){hcb=o.callback},unsubscribeTodayStatistic(){healthStops++}},
  sensor:{subscribeBarometer(o){bcb=o.callback;fail=o.fail},unsubscribeBarometer(){baroStops++}},
- storage:{getSync({key}){return key==='todayActivity.CURRENT_DATA'?{step_value:1000}:key==='weather.WEATHER_INFO_G'?weather:key==='weather.P0'?separateP0:null}},battery:{getStatusSync(){return {level:.83}}},
+ storage:{getSync({key}){return key==='watchpush.altitude.reference.v1'?savedRef:key==='todayActivity.CURRENT_DATA'?{step_value:1000}:key==='weather.WEATHER_INFO_G'?weather:key==='weather.P0'?separateP0:null},set({key,value}){assert.equal(key,'watchpush.altitude.reference.v1');savedRef=value}},battery:{getStatusSync(){return {level:.83}}},
  setInterval(f){intervals.add(f);return f},clearInterval(f){intervals.delete(f)},setTimeout(){return 1},clearTimeout(){}
  };
  vm.runInNewContext(fs.readFileSync(path.join(dir,face,'almanac.js'),'utf8').replace(/^export /gm,''),sandbox);
@@ -35,6 +36,33 @@ for(const name of ['1-cyan','2-lime','3-violet','4-pink']){
  weather={P0:-1,seaPressure:'invalid'};x.refreshWeather();assert.equal(x.altitude,'111m*');
  separateP0=101.73;x.refreshWeather();assert.equal(x.altitude,expected(100000,101730));
  separateP0=null;weather=null;x.refreshWeather();assert.equal(x.altitude,'111m*');
+ // Exact native event; unknown cache key cannot erase it.
+ subscriptions['event.altbar.GETP0']({package:'com.vivo.weather',params:'{"p0":1017.3}'});
+ assert.equal(x.altitude,expected(100000,101730)); x.refreshWeather(); assert.equal(x.altitude,expected(100000,101730));
+ subscriptions['event.altbar.GETP0']({package:'other.app',params:{p0:1020}});
+ assert.equal(x.altitude,expected(100000,101730));
+ subscriptions['event.altbar.GETP0']({package:'com.vivo.weather',params:{p0:0}});
+ assert.equal(x.altitude,expected(100000,101730));
+ subscriptions['event.weather.UPDATE']({package:'com.vivo.weather',params:{pressure:1020}});
+ assert.equal(x.altitude,expected(100000,101730)); // ambiguous pressure on generic event ignored
+ x._eventRef.at=Date.now()-86400001;x.refreshWeather();assert.equal(x.altitude,'111m*');
+ // Manual calibration for an arbitrary test altitude, with an actual
+ // pressure reference that responds to subsequent sensor changes.
+ x.openCalibration();assert(x.calOpen);x.calHeight=240;x.saveCalibration();
+ assert(!x.calOpen);assert.equal(x.altitude,'240mC');
+ const ref=x._manualRef.pressure;
+ assert(Math.abs(ref-100000/Math.pow(1-240/44330,1/.190294957))<.01);
+ x._pressure=null;x._lastPressureAt=0;bcb({pressure:99900});
+ assert.equal(x.altitude,expected(99900,ref)+'C');
+ const stored=JSON.parse(savedRef);assert.equal(stored.manual.source,'manual');
+ x._manualRef=null;x.restoreReferences();assert.equal(x._manualRef.pressure,ref);
+ x._manualRef.at=Date.now()-86400001;x.refreshWeather();assert(/m\*$/.test(x.altitude));
+ x.openCalibration();x._lastSensorAt=Date.now()-10001;x.calHeight=300;x.saveCalibration();assert(x.calOpen);
+ x.closeCalibration();x._pressure=null;x._lastPressureAt=0;bcb({pressure:1000});
+ x.openCalibration();x.calHeight=-25;x.saveCalibration();assert.equal(x.altitude,'-25mC');
+ x._manualRef.at=Date.now()-1;subscriptions['event.altbar.GETP0']({package:'com.vivo.weather',params:{data:{P0:1017.3}}});
+ assert.equal(x.altitude,expected(100000,101730)); 
+ x._eventRef.at=Date.now()-86400001;x.resetCalibration();assert.equal(x.altitude,'111m*');
  assert.equal(x.normalizeSeaLevelPressure(true),null);assert.equal(x.normalizeSeaLevelPressure(500),null);assert.equal(x.normalizeSeaLevelPressure(101.73),101730);
  const former=hcb,formerBaro=bcb;
  x.onHide();assert.equal(healthStops,1);assert.equal(baroStops,1);assert.equal(intervals.size,0);
@@ -42,5 +70,5 @@ for(const name of ['1-cyan','2-lime','3-violet','4-pink']){
  x.onShow();bcb({pressure:101325});assert.equal(x.altitude,'0m*');x._lastPressureAt=0;x._pressure=null;bcb({pressure:102000});assert(/^-[0-9]+m\*$/.test(x.altitude));fail(null,1000);assert.equal(x.altitude,'E1000');
  bcb({pressure:0});assert.equal(x.altitude,'UNIT');
  subscriptions['usual.event.SCREEN_AOD']();assert.equal(healthStops,2);assert.equal(baroStops,2);
- x.onDestroy();console.log(name, 'PASS: synced P0 correction, explicit fallback, phone weather timestamps, date validation, missing data, authoritative steps, Pa/hPa/kPa→metres, WAIT/UNIT/E1000, suspend and resume');
+ x.onDestroy();console.log(name, 'PASS: synced P0 event, reject invalid publisher, persistence, manual calibration, expiry, explicit fallback, phone weather timestamps, date validation, missing data, authoritative steps, Pa/hPa/kPa→metres, WAIT/UNIT/E1000, suspend and resume');
 }
