@@ -16,4 +16,4 @@ SPP 連線後仍需檔案傳輸、CRC／位移檢查、安裝成功回覆。早�
 
 舊 WFP1 重新解壓再壓縮破壞原始可驗證封裝；WFP2 保存原始 local records、外層 RPK signature block、central directory、EOCD 和 SHA-256，保留內層 CERT。它不生成新簽章，也不是完整的原廠信任鏈驗證器。未知手錶、套件大小限制、ZIP64 或其他 RPK 類型都沒有全面測試。安裝拒絕 code 1 的唯一原因未得到證實；不要自動刪除使用者錶盤。
 
-海拔使用 BlueOS sensor.subscribeBarometer，可接受標準 Pa 與兼容 hPa/kPa，再由標準海平面氣壓 101325 Pa 估算。原廠校正方法未知，數值有偏差是可能的。日出日落改讀手機同步的天氣快取（weather.WEATHER_INFO_G），僅顯示當地當日的有效 Unix 時間戳；原廠 widget 日誌證實存在日出日落時間戳，但自製錶盤實際快取欄位尚待實機驗證。步數優先使用官方日統計，快取僅備援。AOD／熄屏停止感測器訂閱。
+海拔使用 BlueOS sensor.subscribeBarometer，可接受標準 Pa 與兼容 hPa/kPa，優先採用手機天氣同步的海平面氣壓 P0 計算。手錶原廠海拔計日誌證實其從天氣取得 P0；vivo 健康的天氣同步資料模型亦將海平面氣壓放入 weather pressure 欄位。1.7 透過既有可讀天氣快取檢查 P0／seaPressure／pressure 欄位及明確的天氣 P0 快取候選，只接受合理的 Pa、hPa 或 kPa；若無有效參考值則使用 101325 Pa 並以 * 標記未校正估算。快取實際欄位與原廠演算法細節尚未實機確認，不能保證一致。日出日落改讀手機同步的天氣快取（weather.WEATHER_INFO_G），僅顯示當地當日的有效 Unix 時間戳；原廠 widget 日誌證實存在日出日落時間戳，但自製錶盤實際快取欄位尚待實機驗證。步數優先使用官方日統計，快取僅備援。AOD／熄屏停止感測器訂閱。

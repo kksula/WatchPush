@@ -70,7 +70,7 @@ public final class MainActivity extends Activity {
         LinearLayout identity=vertical();LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(0,-2,1);ip.leftMargin=dp(12);header.addView(identity,ip);
         TextView title=txt("WatchPush",23,TEXT,true);identity.addView(title);
         TextView subtitle=txt("本地錶盤工作室",12,MUTED,false);identity.addView(subtitle);
-        TextView version=txt("v1.6",12,MUTED,true);header.addView(version);
+        TextView version=txt("v1.7",12,MUTED,true);header.addView(version);
         root.addView(header,new LinearLayout.LayoutParams(-1,-2));
         rule(root);
 

@@ -104,6 +104,9 @@ export default {
     this._metricsTimer = null
     this._lastHealthRequest = 0
     this._officialAt = 0
+    this._seaLevelPressure = null
+    this._seaLevelSource = ''
+    this._pressure = null
     this.refreshAll()
     this.sub('usual.event.TIME_TICK', () => { this.refreshTime(); if (this.screenStatus === 'on') this.refreshHealth() })
     this.sub('usual.event.DATE_CHANGED', () => this.refreshTime())
@@ -257,6 +260,7 @@ export default {
     this.refreshHealth()
     this._metricsTimer = setInterval(() => {
       this.refreshHealth()
+      this.refreshWeather()
     },15000)
   },
 
@@ -270,6 +274,65 @@ export default {
     return null
   },
 
+  // The original altimeter gets its sea-level reference P0 from weather.
+  // Only accept explicit sea-level/P0 fields, plus the phone's weather
+  // RealtimeWeatherBean pressure field (the phone populates it with sea pressure).
+  // Watch cache field names vary; runtime availability still needs verification.
+  normalizeSeaLevelPressure(raw) {
+    if ((typeof raw !== 'number' && typeof raw !== 'string') || raw === '') return null
+    const p = this.normalizePressure(raw)
+    return p !== null && p >= 85000 && p <= 110000 ? p : null
+  },
+
+  readSeaLevelPressure(w) {
+    if (w && typeof w === 'object') {
+      const keys = ['P0', 'p0', 'SEA_PRESSURE', 'seaPressure', 'SEA_LEVEL_PRESSURE',
+                    'seaLevelPressure', 'SEA_LEVEL_PRESSURE_PA', 'SEA_LEVEL_PRESSURE_HPA',
+                    'PRESSURE', 'pressure', 'CURRENT_PRESSURE']
+      for (let i = 0; i < keys.length; i++) {
+        const p = this.normalizeSeaLevelPressure(w[keys[i]])
+        if (p !== null) return {pressure: p, source: keys[i]}
+      }
+    }
+    // Firmware may expose the weather sea-level reference as a standalone key.
+    // Only inspect explicit read-only weather P0/sea-pressure candidates.
+    const candidates = ['weather.P0', 'weather.P0_G', 'weather.SEA_PRESSURE']
+    for (let i = 0; i < candidates.length; i++) {
+      const p = this.normalizeSeaLevelPressure(readGlobal(candidates[i]))
+      if (p !== null) return {pressure: p, source: candidates[i]}
+    }
+    return null
+  },
+
+  refreshSeaLevelPressure(w) {
+    const ref = this.readSeaLevelPressure(w)
+    const next = ref ? ref.pressure : null
+    const source = ref ? ref.source : ''
+    if (!ref && w && typeof w === 'object') {
+      const keys = Object.keys(w).filter((k) => /pressure|baro|p0/i.test(k)).sort().join(',')
+      if (this._reportedPressureKeys !== keys) {
+        this._reportedPressureKeys = keys
+        console.log('[WatchPush] Weather pressure field names: ' + (keys || 'none'))
+      }
+    }
+    if (this._seaLevelPressure === next && this._seaLevelSource === source) return
+    this._seaLevelPressure = next
+    this._seaLevelSource = source
+    // Report the field name only; no geographic data or raw weather payload.
+    console.log('[WatchPush] Sea-level reference: ' + (source || 'unavailable'))
+    if (this._metricsActive && this._pressure !== null && this._barometerReceived && !this._barometerFailed) {
+      this.updateAltitude()
+    }
+  },
+
+  updateAltitude() {
+    if (this._pressure === null) return
+    const reference = this._seaLevelPressure === null ? 101325 : this._seaLevelPressure
+    const h = 44330 * (1 - Math.pow(this._pressure / reference, 0.190294957))
+    // An asterisk is a standard-pressure estimate, not weather-corrected altitude.
+    if (isFinite(h)) this.altitude = '' + Math.round(h) + 'm' + (this._seaLevelPressure === null ? '*' : '')
+  },
+
   startBarometer(generation) {
     const active = () => this._metricsActive && generation === this._metricGeneration
     const onData = (r) => {
@@ -278,6 +341,7 @@ export default {
       const p = this.normalizePressure(raw)
       if (p === null) {
         this._barometerReceived = true
+        this._pressure = null
         this.altitude = 'UNIT'
         console.log('[WatchPush] Barometer unexpected pressure: ' + String(raw))
         return
@@ -288,8 +352,7 @@ export default {
       const now = Date.now()
       if (this._lastPressureAt && now - this._lastPressureAt < 3000) return
       this._lastPressureAt = now
-      const h = 44330 * (1 - Math.pow(this._pressure / 101325, 0.190294957))
-      if (isFinite(h)) this.altitude = '' + Math.round(h) + 'm'
+      this.updateAltitude()
     }
     const onFail = (data, code) => {
       if (!active()) return
@@ -313,7 +376,7 @@ export default {
 
   checkBarometer() {
     if (this._metricsActive && !this._barometerReceived && !this._barometerFailed &&
-        Date.now() - this._barometerStartedAt >= 2500 && ! /^-?\d+m$/.test(this.altitude)) {
+        Date.now() - this._barometerStartedAt >= 2500 && ! /^-?\d+m\*?$/.test(this.altitude)) {
       this.altitude = 'WAIT'
     }
   },
@@ -337,6 +400,7 @@ export default {
   refreshWeather() {
     const w = readGlobal('weather.WEATHER_INFO_G')
     this.refreshSun(w, new Date())
+    this.refreshSeaLevelPressure(w)
     if (!w) return
     const t = num(w.CURRENT_TEMPERATURE)
     if (t !== null) this.temp = Math.round(t) + '°'
